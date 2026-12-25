@@ -30,11 +30,16 @@ func evalSymlinks(path string) (string, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		path, file = filepath.Split(path)
 	}
-	path, err = filepath.EvalSymlinks(path)
+	real, err := filepath.EvalSymlinks(path)
+	if runtime.GOOS == "windows" && errors.Is(err, syscall.ENOTDIR) {
+		// A junction on the way: EvalSymlinks stops at one since Go 1.23.
+		// Windows follows it when the file is opened.
+		real, err = path, nil
+	}
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(path, file), nil
+	return filepath.Join(real, file), nil
 }
 
 func (vfsOS) Delete(path string, syncDir bool) error {
