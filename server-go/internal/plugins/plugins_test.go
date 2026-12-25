@@ -837,6 +837,20 @@ func TestCheckRoundDefersToHost(t *testing.T) {
 	}
 }
 
+// TestCheckRoundWithoutDatabase: Go's database may never open (GitHub #21);
+// the round is the host's then, and the routes are Node's.
+func TestCheckRoundWithoutDatabase(t *testing.T) {
+	g := withGitHub(t)
+	e := newEnv(t, "a")
+	g.registry = `{"plugins":[{"id":"a","version":"3.0.0","repository":"https://github.com/o/p","path":"a"}]}`
+	e.svc.DB = func() *sql.DB { return nil }
+	e.svc.checkRound(context.Background())
+	if len(e.host.ops) == 0 || e.host.ops[len(e.host.ops)-1] != "check-updates" {
+		t.Fatal(e.host.ops)
+	}
+	e.deferred("GET", "/api/plugins", "")
+}
+
 func TestPlanCopy(t *testing.T) {
 	src, dst := t.TempDir(), filepath.Join(t.TempDir(), "d")
 	os.WriteFile(filepath.Join(src, "f"), []byte("1"), 0o640)

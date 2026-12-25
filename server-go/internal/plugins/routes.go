@@ -103,6 +103,10 @@ func (s *Service) state(ctx context.Context) (*hostState, error) {
 	if !ok {
 		return nil, httpx.ErrDefer
 	}
+	db := s.DB()
+	if db == nil {
+		return nil, httpx.DeferBecause("no database")
+	}
 	o, err := s.op(ctx, "state", nil)
 	if err != nil {
 		log.Printf("[plugins] state: %v", err)
@@ -124,7 +128,7 @@ func (s *Service) state(ctx context.Context) (*hostState, error) {
 		st.list = append(st.list, rt)
 		st.byID[rt.ID] = rt
 	}
-	if err := st.reread(ctx, s.DB()); err != nil {
+	if err := st.reread(ctx, db); err != nil {
 		return nil, httpx.ErrDefer
 	}
 	return st, nil
